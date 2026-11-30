@@ -215,24 +215,110 @@
     {
       "datum": "2026-12-07",
       "items": [
-        "Maandag",
-        "Dinsdag",
-        "Woensdag",
-        "Donderdag",
-        "Vrijdag"
+        "Groenekoolsoep",
+        "Krokante Kipfilet",
+        "Demi-glacesaus",
+        "Appelmoes",
+        "Wortelen met ajuin",
+        "Puree"
       ],
-      "veggie": []
+      "veggie": [
+        "Falafel"
+      ]
+    },
+    {
+      "datum": "2026-12-08",
+      "items": [
+        "Witloofsoep",
+        "Varkensboerenworst",
+        "Ajuinensaus",
+        "Rodekool met appel",
+        "Spruitjes met spek",
+        "Aardappelen"
+      ],
+      "veggie": [
+        "Vegan Chipolata"
+      ]
+    },
+    {
+      "datum": "2026-12-10",
+      "items": [
+        "Kervelsoep",
+        "Kalkoenrollade",
+        "Veenbessenroomsaus",
+        "Boontjes met ui en spek",
+        "Gepocheerd peertje",
+        "Gebakken aardappelen"
+      ],
+      "veggie": [
+        "Quornfilet natuur"
+      ]
+    },
+    {
+      "datum": "2026-12-11",
+      "items": [
+        "Tomatensoep",
+        "Groentenuggets",
+        "Kruidenmayonaise",
+        "Spinazie in de room",
+        "Witte bonen in tomatensaus",
+        "Aardappelen"
+      ],
+      "veggie": [
+        "Groentenuggets"
+      ]
     },
     {
       "datum": "2026-12-14",
       "items": [
-        "Maandag",
-        "Dinsdag",
-        "Woensdag",
-        "Donderdag",
-        "Vrijdag"
+        "Pastinaaksoep",
+        "Kippendonut",
+        "Rozemarijnsaus",
+        "Erwtjes op z'n Frans",
+        "Schorseneer in de wittesaus",
+        "Aardappelen"
       ],
-      "veggie": []
+      "veggie": [
+        "Vege Krokante kipfilet"
+      ]
+    },
+    {
+      "datum": "2026-12-15",
+      "items": [
+        "Pompoensoep",
+        "Hongaarse goulash",
+        "Tomatensaus",
+        "Paprika en boontjes",
+        "Romanescomix",
+        "Rijst"
+      ],
+      "veggie": [
+        "Quorn provencaal"
+      ]
+    },
+    {
+      "datum": "2026-12-17",
+      "items": [
+        "Tomatensoep",
+        "Hamburger",
+        "Champignonroomsaus",
+        "Gemengd slaatje",
+        "Gebakken Bloemkool",
+        "Gestoomde aardappelen"
+      ],
+      "veggie": [
+        "Falafelburger"
+      ]
+    },
+    {
+      "datum": "2026-12-18",
+      "items": [
+        "Knolseldersoep",
+        "Lasagne Bolognaise"
+      ],
+      "veggie": [
+        "Veggie Lasagne"
+      ]
     }
   ]
 }
