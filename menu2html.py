@@ -421,6 +421,104 @@ def parse_weekraster(paginas) -> list[dict]:
     return uit
 
 
+_KOLOMDATUM = re.compile(
+    r"^\s*(?:(?:" + "|".join(WEEKDAGEN) + r")\s+)?(\d{1,2})\s+("
+    + "|".join(MAANDEN) + r")\s*$", re.I)
+_ALLERGEEN_REGEL = re.compile(r"^allergenen?\s*:\s*[\d\s,a-z\-]*$", re.I)
+_JAARTAL = re.compile(r"\b(20\d\d)\b")
+GEEN_MAALTIJD = re.compile(r"geen\s+(warme\s+)?maaltijd", re.I)
+
+
+def parse_dagkolommen(paginas, jaar: int) -> list[dict]:
+    """Opmaak vanaf december 2026: per week een blok met de dagen als
+    kolommen ('7 december' als kop) en de gang als tussenkop ín elke kolom
+    (SOEP, HOOFDGERECHT, GROENTEN, BIJGERECHT, VEGGIE). Onder elk gerecht
+    staat een regel 'allergenen: ...'. Lange namen lopen door op de volgende
+    regel; die beginnen met een kleine letter en worden aan het vorige gerecht
+    geplakt."""
+    dagen: dict[dt.date, dict] = {}
+
+    for rijen in paginas:
+        kolommen: list[tuple[float, dt.date]] = []
+        # per kolom: huidige gang, en in welke lijst het laatste gerecht zit
+        gang: dict[dt.date, str] = {}
+        laatste: dict[dt.date, list[str] | None] = {}
+        blokjaar = jaar
+
+        for cellen in rijen:
+            for t, _, _ in cellen:
+                m = _JAARTAL.search(t)
+                if m and not kolommen:
+                    blokjaar = int(m.group(1))
+
+            koppen = [(t, (x0 + x1) / 2) for t, x0, x1 in cellen
+                      if _KOLOMDATUM.match(t)]
+            if len(koppen) >= 2:
+                kolommen = []
+                for tekst, midden in koppen:
+                    d, maand = _KOLOMDATUM.match(tekst).groups()
+                    try:
+                        kolommen.append((midden, dt.date(
+                            blokjaar, MAANDEN[maand.lower()], int(d))))
+                    except ValueError:
+                        pass
+                kolommen.sort()
+                for _, datum in kolommen:
+                    dagen.setdefault(datum, {"items": [], "veggie": [],
+                                             "geen": False})
+                    gang[datum] = ""
+                    laatste[datum] = None
+                continue
+
+            if not kolommen:
+                continue
+            if all(WEEKDAG_CEL.match(t) for t, _, _ in cellen):
+                continue
+
+            for tekst, x0, x1 in cellen:
+                tekst = tekst.strip()
+                if _ALLERGEEN_REGEL.match(tekst):
+                    continue
+                # De voetnoten en de allergenenlegende sluiten het weekblok af.
+                if VOETNOOT.match(tekst) or len(tekst) > 80:
+                    kolommen = []
+                    break
+                _, datum = min(kolommen,
+                               key=lambda k: abs(k[0] - (x0 + x1) / 2))
+                # Een allergenencode die aan het gerecht is blijven plakken.
+                tekst = re.split(r"\s*allergenen?\s*:", tekst, flags=re.I)[0]
+                tekst = ALLERGEEN_ACHTER.sub("", tekst).strip(" -:–")
+                if not tekst:
+                    continue
+
+                if GEEN_MAALTIJD.search(tekst):
+                    dagen[datum]["geen"] = True
+                    continue
+                if tekst.isupper() and len(tekst.split()) <= 2:
+                    gang[datum] = tekst.lower()
+                    laatste[datum] = None
+                    continue
+                if gang[datum].startswith("dessert") or RUIS.match(tekst):
+                    continue
+
+                if tekst[0].islower() and laatste[datum]:
+                    laatste[datum][-1] += " " + tekst
+                    continue
+                lijst = dagen[datum]["veggie" if VEGGIE.search(gang[datum])
+                                     else "items"]
+                lijst.append(tekst)
+                laatste[datum] = lijst
+
+    uit = []
+    for datum in sorted(dagen):
+        dag = dagen[datum]
+        items, veggie = _ontdubbel(dag["items"]), _ontdubbel(dag["veggie"])
+        if (items or veggie) and not (dag["geen"] and not items):
+            uit.append({"datum": datum.isoformat(), "items": items,
+                        "veggie": veggie})
+    return uit
+
+
 def parse_tabellen(tabellen, jaar: int) -> list[dict]:
     """Veel cateraars leveren een raster: één dag per rij of per kolom."""
     dagen: dict[dt.date, list[str]] = {}
@@ -684,10 +782,16 @@ def lees_menu(pad: Path, jaar: int) -> tuple[list[dict], str]:
     tekst, tabellen = pdf_tekst_en_tabellen(pad)
 
     # 1. Het weekraster van de cateraar: dagen als kolommen, gangen als rijen.
-    dagen = parse_weekraster(cellenrijen(pad))
+    rijen = cellenrijen(pad)
+    dagen = parse_weekraster(rijen)
     hoe = "weekraster"
 
-    # 2 t.e.m. 4: vangnetten voor een andere opmaak.
+    # 2. Opmaak vanaf december 2026: gang als tussenkop in elke dagkolom.
+    if len(dagen) < 3:
+        dagen = parse_dagkolommen(rijen, jaar)
+        hoe = "dagkolommen"
+
+    # 3 t.e.m. 5: vangnetten voor een andere opmaak.
     if len(dagen) < 3:
         dagen = splits_veggie(parse_tabellen(tabellen, jaar))
         hoe = "tabellijnen"
