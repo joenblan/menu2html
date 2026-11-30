@@ -108,6 +108,35 @@ def zoek_pdf_links(pagina_url: str = MENU_PAGINA) -> list[tuple[str, str]]:
     return uniek
 
 
+MAAND_AFKORTING = {"jan": 1, "feb": 2, "mrt": 3, "maa": 3, "mar": 3, "apr": 4,
+                   "mei": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9,
+                   "okt": 10, "oct": 10, "nov": 11, "dec": 12}
+_MAAND_WOORD = re.compile(r"[a-z]+")
+_NUMMER_VOORAAN = re.compile(r"^\s*(\d{1,2})\s*[-.)]")
+
+
+def maanden_in_label(label: str) -> list[int]:
+    """Alle maanden die een linklabel noemt, in volgorde. Herkent voluit
+    ('november'), afgekort ('Nov-Dec') en een nummer vooraan ('12 - ...')."""
+    tekst = label.lower()
+    gevonden = []
+    m = _NUMMER_VOORAAN.match(tekst)
+    if m and 1 <= int(m.group(1)) <= 12:
+        gevonden.append(int(m.group(1)))
+    for woord in _MAAND_WOORD.findall(tekst):
+        if woord == "sept":
+            woord = "sep"
+        maand = MAANDEN.get(woord) or MAAND_AFKORTING.get(woord)
+        if maand and maand not in gevonden:
+            gevonden.append(maand)
+    return gevonden
+
+
+def hoofdmaand(label: str) -> int | None:
+    maanden = maanden_in_label(label)
+    return maanden[0] if maanden else None
+
+
 def kies_pdfs(links: list[tuple[str, str]],
               vandaag: dt.date) -> list[tuple[str, str]]:
     """Kiest de pdf's van deze én volgende maand. De laatste schooldagen van
@@ -117,14 +146,16 @@ def kies_pdfs(links: list[tuple[str, str]],
     if not links:
         raise SystemExit("Geen pdf gevonden op de maandmenupagina.")
 
-    deze = MAAND_NAAM[vandaag.month]
-    volgende = MAAND_NAAM[vandaag.month % 12 + 1]
+    deze = vandaag.month
+    volgende = vandaag.month % 12 + 1
     gekozen = []
+    # Eerst de link die "hoofdzakelijk" over de maand gaat (nummer vooraan of
+    # eerste maand in het label), daarna links die de maand alleen vermelden
+    # (zoals "Nov-Dec"). Zo leest december ook de laatste dagen uit Nov-Dec.
     for wens in (deze, volgende):
-        for label, url in links:
-            if wens in label.lower():
+        for label, url in sorted(links, key=lambda l: hoofdmaand(l[0]) != wens):
+            if wens in maanden_in_label(label) and (label, url) not in gekozen:
                 gekozen.append((label, url))
-                break
 
     if gekozen:
         return gekozen
@@ -729,7 +760,7 @@ def main() -> int:
     per_datum: dict[str, dict] = {}
     for label, pad in bestanden:
         jaar = vandaag.year
-        if "januari" in label.lower() and vandaag.month == 12:
+        if hoofdmaand(label) == 1 and vandaag.month == 12:
             jaar += 1
         gevonden, hoe = lees_menu(pad, jaar)
         print(f"{label}: {len(gevonden)} dag(en) herkend via {hoe}")
