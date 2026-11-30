@@ -1,5 +1,5 @@
 {
-  "bron": "11 - Maandmenu Nov-Dec 2026",
+  "bron": "11 - Maandmenu Nov-Dec 2026 + 12 - Maandmenu Dec 2026",
   "dagen": [
     {
       "datum": "2026-11-09",
@@ -209,6 +209,28 @@
         "Vege bolognaise",
         "Gemalen kaas",
         "Spaghetti"
+      ],
+      "veggie": []
+    },
+    {
+      "datum": "2026-12-07",
+      "items": [
+        "Maandag",
+        "Dinsdag",
+        "Woensdag",
+        "Donderdag",
+        "Vrijdag"
+      ],
+      "veggie": []
+    },
+    {
+      "datum": "2026-12-14",
+      "items": [
+        "Maandag",
+        "Dinsdag",
+        "Woensdag",
+        "Donderdag",
+        "Vrijdag"
       ],
       "veggie": []
     }
